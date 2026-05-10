@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Students — Admin{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="{{ url_for('admin_students') }}" class="topbar-search">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+  </svg>
+  <input type="text" name="q" placeholder="Search students…" value="{{ query }}"/>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>All Students</h2>
+  <p>{{ students|length }} student{{ 's' if students|length != 1 else '' }} found{% if query %} for "{{ query }}"{% endif %}.</p>
+</div>
+
+<div class="card">
+  {% if students %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Department</th>
+          <th>Year</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:.78rem;color:var(--ink-muted);">#{{ s.student_id }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar" style="width:32px;height:32px;font-size:.75rem;">{{ s.full_name[0]|upper }}</div>
+              <strong>{{ s.full_name }}</strong>
+            </div>
+          </td>
+          <td style="font-size:.85rem;">{{ s.email }}</td>
+          <td style="font-size:.85rem;">{{ s.phone }}</td>
+          <td><span class="pill pill-navy">{{ s.dept_code }}</span></td>
+          <td>{{ s.enrollment_year }}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('admin_student_detail', student_id=s.student_id) }}"
+                 class="btn btn-outline btn-sm">View</a>
+              <a href="{{ url_for('admin_student_report', student_id=s.student_id) }}"
+                 class="btn btn-outline btn-sm">Report</a>
+              <form method="POST"
+                    action="{{ url_for('admin_deactivate_student', student_id=s.student_id) }}"
+                    onsubmit="return confirm('Deactivate this student?')">
+                <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+    <h4>No students found</h4>
+    <p>{% if query %}No results for "{{ query }}".{% else %}No students are registered yet.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

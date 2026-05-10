@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Student Report — UniReg{% endblock %}
+{% block page_title %}Academic Report{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('export_report') }}" class="btn btn-amber btn-sm">
+  <svg xmlns="http://www.w3.org/2000/svg" width="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0120 9.414V19a2 2 0 01-2 2z"/>
+  </svg>
+  Export CSV
+</a>
+{% endblock %}
+
+{% block content %}
+{% set student = report.student %}
+{% set grades  = report.grades %}
+{% set gpa     = report.gpa %}
+{% set att     = report.attendance %}
+{% set courses = report.courses %}
+
+<!-- Header -->
+<div class="card mb-6" style="background:var(--navy);color:#fff;border:none;">
+  <div style="display:flex;align-items:center;gap:20px;">
+    <div class="avatar" style="width:64px;height:64px;font-size:1.6rem;flex-shrink:0;">
+      {{ student.first_name[0]|upper }}
+    </div>
+    <div style="flex:1;">
+      <div style="font-family:var(--font-display);font-size:1.6rem;color:#fff;">
+        {{ student.first_name }} {{ student.last_name }}
+      </div>
+      <div style="color:rgba(255,255,255,.6);font-size:.88rem;">{{ student.email }} · {{ student.phone }}</div>
+      <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="pill" style="background:rgba(232,160,32,.2);color:var(--amber-lt);">{{ student.dept_name }}</span>
+        <span class="pill" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">Enrolled {{ student.enrollment_year }}</span>
+        {% if student.gender %}<span class="pill" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">{{ student.gender }}</span>{% endif %}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:.75rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.06em;">Report Generated</div>
+      <div style="color:rgba(255,255,255,.8);font-size:.88rem;">{{ now.strftime('%d %b %Y, %I:%M %p') }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid mb-6">
+  <div class="stat-card amber">
+    <div class="stat-value">{{ courses|length }}</div>
+    <div class="stat-label">Enrolled Courses</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-value">{{ gpa.cgpa if gpa and gpa.cgpa else '—' }}</div>
+    <div class="stat-label">CGPA</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-value">{{ gpa.total_credits if gpa else 0 }}</div>
+    <div class="stat-label">Total Credits</div>
+  </div>
+  {% if att %}
+  <div class="stat-card blue">
+    {% set avg_att = (att|map(attribute='attendance_pct')|sum / att|length)|round(1) %}
+    <div class="stat-value">{{ avg_att }}%</div>
+    <div class="stat-label">Avg Attendance</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <!-- Grades -->
+  <div class="card">
+    <div class="card-header"><h3>Grades Summary</h3></div>
+    {% if grades %}
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Course</th><th>Int.</th><th>Ext.</th><th>Total</th><th>Grade</th><th>GP</th></tr>
+        </thead>
+        <tbody>
+          {% for g in grades %}
+          <tr>
+            <td><code class="mono">{{ g.course_code }}</code></td>
+            <td>{{ g.course_name }}</td>
+            <td>{{ g.internal_marks|int }}</td>
+            <td>{{ g.external_marks|int }}</td>
+            <td><strong>{{ g.total_marks|int }}</strong></td>
+            <td>
+              {% set gc = g.grade | replace('+','p') %}
+              <span class="grade-badge grade-{{ gc }}" style="width:30px;height:30px;font-size:.75rem;">{{ g.grade }}</span>
+            </td>
+            <td><strong>{{ g.grade_points }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if gpa %}
+    <div style="margin-top:14px;padding:12px;background:var(--cream);border-radius:var(--radius);display:flex;justify-content:space-between;font-size:.9rem;">
+      <span class="text-muted">Cumulative GPA</span>
+      <strong style="color:var(--navy);font-size:1.1rem;">{{ gpa.cgpa }} / 10.0</strong>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state" style="padding:30px;">
+      <p>No grades recorded.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Attendance -->
+  <div class="card">
+    <div class="card-header"><h3>Attendance Summary</h3></div>
+    {% if att %}
+    {% for a in att %}
+    <div class="att-bar">
+      <div class="att-bar-label">{{ a.course_name[:20] }}{% if a.course_name|length > 20 %}…{% endif %}</div>
+      <div class="att-bar-track">
+        <div class="att-bar-fill {% if a.attendance_pct >= 75 %}success{% elif a.attendance_pct >= 60 %}warning{% else %}danger{% endif %}"
+             style="width:{{ a.attendance_pct }}%"></div>
+      </div>
+      <div class="att-bar-pct">{{ a.attendance_pct }}%</div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state" style="padding:30px;"><p>No attendance records.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Enrolled Courses -->
+<div class="card mt-4">
+  <div class="card-header"><h3>Enrolled Courses</h3></div>
+  {% if courses %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Course</th><th>Credits</th><th>Instructor</th><th>Schedule</th><th>Status</th><th>Enrolled On</th></tr>
+      </thead>
+      <tbody>
+        {% for c in courses %}
+        <tr>
+          <td><code class="mono">{{ c.course_code }}</code></td>
+          <td><strong>{{ c.course_name }}</strong></td>
+          <td>{{ c.credits }}</td>
+          <td>{{ c.instructor }}</td>
+          <td style="font-size:.8rem;">{{ c.schedule or '—' }}</td>
+          <td><span class="badge badge-success">{{ c.status }}</span></td>
+          <td style="font-size:.8rem;">{{ c.registered_at[:10] if c.registered_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:30px;"><p>No courses enrolled.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

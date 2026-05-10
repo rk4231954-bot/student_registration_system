@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}My Profile — UniReg{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>My Profile</h2>
+  <p>View and edit your personal information.</p>
+</div>
+
+<div class="grid-2">
+  <!-- Update Profile -->
+  <div class="card">
+    <div class="card-header">
+      <h3>Personal Information</h3>
+      <div class="avatar" style="width:46px;height:46px;font-size:1.15rem;">
+        {{ student.first_name[0]|upper }}
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('profile') }}" id="profileForm">
+      <input type="hidden" name="action" value="update_profile"/>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="first_name">First Name <span class="req">*</span></label>
+          <input type="text" id="first_name" name="first_name" class="form-control"
+                 value="{{ student.first_name }}" required/>
+        </div>
+        <div class="form-group">
+          <label for="last_name">Last Name <span class="req">*</span></label>
+          <input type="text" id="last_name" name="last_name" class="form-control"
+                 value="{{ student.last_name }}" required/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" class="form-control" value="{{ student.email }}" disabled
+               style="background:var(--cream-dark);color:var(--ink-muted);"/>
+        <div class="form-hint">Email cannot be changed. Contact admin if needed.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number <span class="req">*</span></label>
+        <input type="tel" id="phone" name="phone" class="form-control"
+               value="{{ student.phone }}" required maxlength="10" pattern="[0-9]{10}"/>
+        <span id="phoneError" class="field-error" style="display:none;color:var(--danger);font-size:.82rem;">
+          Invalid phone number. Must be exactly 10 digits.
+        </span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="date_of_birth">Date of Birth</label>
+          <input type="date" id="date_of_birth" name="date_of_birth" class="form-control"
+                 value="{{ student.date_of_birth or '' }}"/>
+        </div>
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender" class="form-control">
+            <option value="">Prefer not to say</option>
+            <option value="Male"   {% if student.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if student.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other"  {% if student.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Address</label>
+        <textarea id="address" name="address" class="form-control" rows="3">{{ student.address or '' }}</textarea>
+      </div>
+
+      <!-- Read-only fields -->
+      <div style="background:var(--cream);border-radius:var(--radius);padding:14px;margin-bottom:18px;">
+        <div style="font-size:.78rem;color:var(--ink-muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Academic Info</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.85rem;">
+          <div><span class="text-muted">Department:</span> <strong>{{ student.dept_name }}</strong></div>
+          <div><span class="text-muted">Enrolled:</span> <strong>{{ student.enrollment_year }}</strong></div>
+          <div><span class="text-muted">Student ID:</span> <strong>#{{ student.student_id }}</strong></div>
+          <div><span class="text-muted">Dept Code:</span> <strong>{{ student.dept_code }}</strong></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Save Changes</button>
+    </form>
+  </div>
+
+  <!-- Change Password -->
+  <div>
+    <div class="card mb-4">
+      <div class="card-header">
+        <h3>Change Password</h3>
+      </div>
+      <form method="POST" action="{{ url_for('profile') }}" id="pwForm">
+        <input type="hidden" name="action" value="change_password"/>
+
+        <div class="form-group">
+          <label for="current_password">Current Password <span class="req">*</span></label>
+          <input type="password" id="current_password" name="current_password"
+                 class="form-control" placeholder="Your current password" required/>
+        </div>
+        <div class="form-group">
+          <label for="new_password">New Password <span class="req">*</span></label>
+          <input type="password" id="new_password" name="new_password"
+                 class="form-control" placeholder="Min. 8 characters" required/>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm New Password <span class="req">*</span></label>
+          <input type="password" id="confirm_password" name="confirm_password"
+                 class="form-control" placeholder="Repeat new password" required/>
+          <div class="form-error" id="pwErr" style="display:none;">Passwords do not match.</div>
+        </div>
+
+        <button type="submit" class="btn btn-outline btn-full">Update Password</button>
+      </form>
+    </div>
+
+    <!-- Account Status -->
+    <div class="card">
+      <h4 style="margin-bottom:14px;">Account Status</h4>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:.875rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="text-muted">Account Status</span>
+          <span class="badge badge-success">Active</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="text-muted">Member Since</span>
+          <strong>{{ student.created_at[:10] if student.created_at else '—' }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="text-muted">Last Updated</span>
+          <strong>{{ student.updated_at[:10] if student.updated_at else '—' }}</strong>
+        </div>
+        <hr class="divider">
+        <p style="font-size:.78rem;color:var(--ink-muted);">
+          Password is securely hashed using PBKDF2-SHA256 with 600,000 iterations. Your data is protected.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Phone number live validation
+const phoneInput = document.getElementById('phone');
+if (phoneInput) {
+  phoneInput.addEventListener('input', function() {
+    this.value = this.value.replace(/\D/g, '');
+    const err = document.getElementById('phoneError');
+    err.style.display = (this.value.length > 0 && this.value.length !== 10) ? 'block' : 'none';
+  });
+}
+
+// Block profile form submit if phone invalid
+const profileForm = document.querySelector('form[action*="profile"]') || document.querySelector('form');
+if (profileForm && phoneInput) {
+  profileForm.addEventListener('submit', function(e) {
+    if (phoneInput.value.length !== 10) {
+      e.preventDefault();
+      document.getElementById('phoneError').style.display = 'block';
+      phoneInput.focus();
+    }
+  });
+}
+
+document.getElementById('confirm_password').addEventListener('input', function() {
+  const np = document.getElementById('new_password').value;
+  document.getElementById('pwErr').style.display =
+    (this.value && this.value !== np) ? 'block' : 'none';
+});
+document.getElementById('pwForm').addEventListener('submit', function(e) {
+  const np = document.getElementById('new_password').value;
+  const cp = document.getElementById('confirm_password').value;
+  if (np !== cp) {
+    e.preventDefault();
+    document.getElementById('pwErr').style.display = 'block';
+  }
+});
+</script>
+{% endblock %}

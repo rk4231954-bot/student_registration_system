@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ course.course_name }} Grades — Admin{% endblock %}
+{% block page_title %}Course Grades{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+  <div>
+    <a href="{{ url_for('admin_grades') }}" style="font-size:.85rem;color:var(--ink-muted);">← Back to Grades</a>
+    <h2 style="margin-top:4px;">{{ course.course_name }}</h2>
+    <p><code>{{ course.course_code }}</code> · {{ course.instructor }} · Semester {{ course.semester }}</p>
+  </div>
+</div>
+
+<div class="card">
+  {% if grades %}
+  <div class="card-header">
+    <h4>Student Grades — {{ grades|length }} student{{ 's' if grades|length != 1 else '' }}</h4>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Email</th>
+          <th>Internal (max 40)</th>
+          <th>External (max 60)</th>
+          <th>Total</th>
+          <th>Grade</th>
+          <th>Save</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in grades %}
+        <tr>
+          <td><strong>{{ g.student_name }}</strong></td>
+          <td style="font-size:.8rem;color:var(--ink-muted);">{{ g.email }}</td>
+          <td colspan="4">
+            <form method="POST" action="{{ url_for('admin_update_grade') }}"
+                  style="display:flex;align-items:center;gap:8px;" class="grade-form">
+              <input type="hidden" name="student_id" value="{{ g.student_id }}"/>
+              <input type="hidden" name="course_id"  value="{{ course.course_id }}"/>
+              <input type="number" name="internal_marks" class="form-control" style="width:80px;"
+                     min="0" max="40" step="0.5" value="{{ g.internal_marks|int }}"
+                     oninput="calcTotal(this)"/>
+              <input type="number" name="external_marks" class="form-control" style="width:80px;"
+                     min="0" max="60" step="0.5" value="{{ g.external_marks|int }}"
+                     oninput="calcTotal(this)"/>
+              <span class="total-display fw-6" style="min-width:40px;">{{ g.total_marks|int }}</span>
+              {% set gc = g.grade | replace('+','p') %}
+              <span class="grade-badge grade-{{ gc }}" style="width:32px;height:32px;font-size:.78rem;" data-grade>{{ g.grade }}</span>
+              <button type="submit" class="btn btn-success btn-sm">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h4>No students enrolled in this course</h4>
+    <p>Grade entries will appear once students enroll.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcTotal(input) {
+  const row = input.closest('tr');
+  const form = input.closest('form');
+  const int_ = parseFloat(form.querySelector('[name=internal_marks]').value) || 0;
+  const ext  = parseFloat(form.querySelector('[name=external_marks]').value) || 0;
+  const total = int_ + ext;
+  form.querySelector('.total-display').textContent = total.toFixed(1);
+  // Update grade badge
+  let grade = 'F';
+  if (total >= 90) grade = 'O';
+  else if (total >= 80) grade = 'A+';
+  else if (total >= 70) grade = 'A';
+  else if (total >= 60) grade = 'B+';
+  else if (total >= 50) grade = 'B';
+  else if (total >= 40) grade = 'C';
+  const badge = form.querySelector('[data-grade]');
+  badge.textContent = grade;
+  badge.className = 'grade-badge grade-' + grade.replace('+','p');
+  badge.style.width = '32px'; badge.style.height = '32px'; badge.style.fontSize = '.78rem';
+}
+</script>
+{% endblock %}

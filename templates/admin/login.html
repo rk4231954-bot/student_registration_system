@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — UniReg{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-visual">
+    <div class="auth-visual-grid"></div>
+    <div class="auth-visual-content">
+      <div class="auth-visual-logo" style="background:var(--danger);">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+      </div>
+      <h2>Admin Portal</h2>
+      <p>Restricted access for system administrators only. All actions are logged to the audit trail.</p>
+      <div class="auth-features">
+        <div class="auth-feature"><div class="auth-feature-dot" style="background:var(--danger);"></div>Manage students & courses</div>
+        <div class="auth-feature"><div class="auth-feature-dot" style="background:var(--danger);"></div>Record grades & attendance</div>
+        <div class="auth-feature"><div class="auth-feature-dot" style="background:var(--danger);"></div>Generate academic reports</div>
+        <div class="auth-feature"><div class="auth-feature-dot" style="background:var(--danger);"></div>Full audit log access</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-form-panel">
+    <div class="auth-form-box">
+      <h1>Admin Sign In</h1>
+      <p class="subtitle">Student? <a href="{{ url_for('login') }}">Student login →</a></p>
+
+      <form method="POST" action="{{ url_for('admin_login') }}" novalidate>
+        <div class="form-group">
+          <label for="username">Username <span class="req">*</span></label>
+          <input type="text" id="username" name="username" class="form-control"
+                 placeholder="admin" required autocomplete="username"/>
+          <div class="form-hint">Default: <code>admin</code> / Password: <code>Admin@123</code></div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password <span class="req">*</span></label>
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="••••••••" required autocomplete="current-password"/>
+        </div>
+        <button type="submit" class="btn btn-danger btn-full btn-lg">
+          Access Admin Panel
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

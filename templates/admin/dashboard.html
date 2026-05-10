@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — UniReg{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>System Overview</h2>
+  <p>Welcome back, {{ session.admin_name }}. Here's the current state of the system.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card amber">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ stats.total_students }}</div>
+    <div class="stat-label">Active Students</div>
+    {% if stats.today_registrations > 0 %}
+    <div class="stat-change up">+{{ stats.today_registrations }} today</div>
+    {% endif %}
+  </div>
+
+  <div class="stat-card blue">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ stats.total_courses }}</div>
+    <div class="stat-label">Active Courses</div>
+  </div>
+
+  <div class="stat-card green">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ stats.total_enrollments }}</div>
+    <div class="stat-label">Total Enrollments</div>
+    {% if stats.today_enrollments > 0 %}
+    <div class="stat-change up">+{{ stats.today_enrollments }} today</div>
+    {% endif %}
+  </div>
+
+  <div class="stat-card blue">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ stats.total_departments }}</div>
+    <div class="stat-label">Departments</div>
+  </div>
+</div>
+
+<!-- Quick actions + Audit log -->
+<div class="content-grid">
+  <div>
+    <!-- Recent Audit Log -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Recent Activity</h3>
+        <a href="{{ url_for('admin_audit') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      {% if audit %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr>
+          </thead>
+          <tbody>
+            {% for log in audit %}
+            <tr>
+              <td style="font-size:.75rem;font-family:var(--font-mono);color:var(--ink-muted);">
+                {{ log.logged_at[11:16] if log.logged_at else '' }}<br>
+                <span style="font-size:.65rem;">{{ log.logged_at[:10] if log.logged_at else '' }}</span>
+              </td>
+              <td>
+                <span class="badge {% if log.user_type == 'Admin' %}badge-warning{% else %}badge-info{% endif %}">
+                  {{ log.user_type }} #{{ log.user_id }}
+                </span>
+              </td>
+              <td><code class="mono">{{ log.action }}</code></td>
+              <td style="font-size:.78rem;color:var(--ink-muted);">{{ log.details or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:30px;"><p>No activity recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Quick admin links -->
+  <div>
+    <div class="card mb-4">
+      <h4 style="margin-bottom:14px;">Quick Actions</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{{ url_for('admin_students') }}"     class="btn btn-primary">Manage Students</a>
+        <a href="{{ url_for('admin_courses') }}"      class="btn btn-outline">Manage Courses</a>
+        <a href="{{ url_for('admin_registrations') }}" class="btn btn-outline">View Registrations</a>
+        <a href="{{ url_for('admin_grades') }}"       class="btn btn-outline">Update Grades</a>
+        <a href="{{ url_for('admin_attendance') }}"   class="btn btn-outline">Mark Attendance</a>
+        <a href="{{ url_for('admin_reports') }}"      class="btn btn-outline">Generate Reports</a>
+        <a href="{{ url_for('admin_audit') }}"        class="btn btn-outline">Audit Log</a>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--navy);border:none;">
+      <h4 style="color:#fff;margin-bottom:12px;">System Info</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;">
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:rgba(255,255,255,.5);">Database</span>
+          <span style="color:rgba(255,255,255,.8);">SQLite (3NF)</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:rgba(255,255,255,.5);">Backend</span>
+          <span style="color:rgba(255,255,255,.8);">Python Flask</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:rgba(255,255,255,.5);">Auth</span>
+          <span style="color:rgba(255,255,255,.8);">PBKDF2-SHA256</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:rgba(255,255,255,.5);">Version</span>
+          <span style="color:rgba(255,255,255,.8);">1.0.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}My Courses — UniReg{% endblock %}
+{% block page_title %}My Courses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>My Course Registrations</h2>
+  <p>Manage all your enrolled and previously dropped courses.</p>
+</div>
+
+<!-- Enrolled -->
+<div class="card mb-6">
+  <div class="card-header">
+    <h3>Currently Enrolled</h3>
+    <span class="badge badge-success">{{ enrolled|length }} Active</span>
+  </div>
+  {% if enrolled %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Code</th>
+          <th>Course Name</th>
+          <th>Credits</th>
+          <th>Instructor</th>
+          <th>Schedule</th>
+          <th>Room</th>
+          <th>Enrolled On</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in enrolled %}
+        <tr>
+          <td style="color:var(--ink-muted);">{{ loop.index }}</td>
+          <td><code class="mono">{{ e.course_code }}</code></td>
+          <td><strong>{{ e.course_name }}</strong></td>
+          <td><span class="pill pill-navy">{{ e.credits }} cr</span></td>
+          <td>{{ e.instructor }}</td>
+          <td style="font-size:.8rem;">{{ e.schedule or '—' }}</td>
+          <td style="font-size:.8rem;">{{ e.room or '—' }}</td>
+          <td style="font-size:.8rem;color:var(--ink-muted);">
+            {{ e.registered_at[:10] if e.registered_at else '—' }}
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('drop_course', course_id=e.course_id) }}"
+                  onsubmit="return confirm('Are you sure you want to drop {{ e.course_name }}?')">
+              <button type="submit" class="btn btn-danger btn-sm">Drop</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <h4>No courses enrolled</h4>
+    <p>You haven't enrolled in any courses yet.</p>
+    <a href="{{ url_for('courses') }}" class="btn btn-primary btn-sm mt-4">Browse Courses</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Dropped -->
+{% if dropped %}
+<div class="card">
+  <div class="card-header">
+    <h3>Dropped Courses</h3>
+    <span class="badge badge-danger">{{ dropped|length }}</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Course Name</th>
+          <th>Credits</th>
+          <th>Instructor</th>
+          <th>Enrolled On</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dropped %}
+        <tr style="opacity:.7;">
+          <td><code class="mono">{{ d.course_code }}</code></td>
+          <td>{{ d.course_name }}</td>
+          <td>{{ d.credits }} cr</td>
+          <td>{{ d.instructor }}</td>
+          <td style="font-size:.8rem;">{{ d.registered_at[:10] if d.registered_at else '—' }}</td>
+          <td><span class="badge badge-danger">Dropped</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

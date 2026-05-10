@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Courses — Admin{% endblock %}
+{% block page_title %}Course Management{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+  <div>
+    <h2>Manage Courses</h2>
+    <p>{{ courses|length }} active course{{ 's' if courses|length != 1 else '' }} in the system.</p>
+  </div>
+  <button class="btn btn-amber" onclick="document.getElementById('addModal').classList.add('active')">
+    <svg xmlns="http://www.w3.org/2000/svg" width="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+    </svg>
+    Add Course
+  </button>
+</div>
+
+<div class="card">
+  {% if courses %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Course Name</th>
+          <th>Dept</th>
+          <th>Sem</th>
+          <th>Credits</th>
+          <th>Instructor</th>
+          <th>Seats</th>
+          <th>Schedule</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in courses %}
+        {% set pct = (c.enrolled_seats / c.max_seats * 100)|int if c.max_seats > 0 else 0 %}
+        <tr>
+          <td><code class="mono">{{ c.course_code }}</code></td>
+          <td><strong>{{ c.course_name }}</strong></td>
+          <td><span class="pill pill-navy">{{ c.dept_name[:15] }}</span></td>
+          <td>{{ c.semester }}</td>
+          <td>{{ c.credits }}</td>
+          <td style="font-size:.85rem;">{{ c.instructor }}</td>
+          <td>
+            <div style="min-width:80px;">
+              <div style="font-size:.75rem;color:var(--ink-muted);margin-bottom:3px;">{{ c.enrolled_seats }}/{{ c.max_seats }}</div>
+              <div class="seat-fill" style="height:5px;">
+                <div class="seat-fill-inner {% if pct >= 100 %}full{% elif pct >= 80 %}near{% endif %}"
+                     style="width:{{ pct }}%"></div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:.78rem;color:var(--ink-muted);">{{ c.schedule or '—' }}</td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-outline btn-sm"
+                      onclick="openEditModal({{ c | tojson }})">Edit</button>
+              <form method="POST" action="{{ url_for('admin_delete_course', course_id=c.course_id) }}"
+                    onsubmit="return confirm('Remove course {{ c.course_name }}?')">
+                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><h4>No courses yet</h4><p>Add a course to get started.</p></div>
+  {% endif %}
+</div>
+
+<!-- ── Add Course Modal ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <h3>Add New Course</h3>
+      <button class="close-btn" onclick="document.getElementById('addModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_add_course') }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Course Code <span class="req">*</span></label>
+          <input type="text" name="course_code" class="form-control" placeholder="CSE301" required/>
+        </div>
+        <div class="form-group">
+          <label>Course Name <span class="req">*</span></label>
+          <input type="text" name="course_name" class="form-control" placeholder="Operating Systems" required/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Department <span class="req">*</span></label>
+          <select name="department_id" class="form-control" required>
+            {% for d in departments %}
+            <option value="{{ d.department_id }}">{{ d.dept_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Instructor <span class="req">*</span></label>
+          <input type="text" name="instructor" class="form-control" placeholder="Dr. Name" required/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Credits <span class="req">*</span></label>
+          <input type="number" name="credits" class="form-control" min="1" max="6" value="3" required/>
+        </div>
+        <div class="form-group">
+          <label>Semester <span class="req">*</span></label>
+          <select name="semester" class="form-control" required>
+            {% for i in range(1,9) %}<option value="{{ i }}">Semester {{ i }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Max Seats</label>
+          <input type="number" name="max_seats" class="form-control" value="60" min="1"/>
+        </div>
+        <div class="form-group">
+          <label>Room</label>
+          <input type="text" name="room" class="form-control" placeholder="LH-201"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Schedule</label>
+        <input type="text" name="schedule" class="form-control" placeholder="Mon/Wed 09:00-10:30"/>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" class="form-control" rows="2" placeholder="Brief course description…"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('addModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-amber">Add Course</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Edit Course Modal ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <h3>Edit Course</h3>
+      <button class="close-btn" onclick="document.getElementById('editModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="editForm" action="">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Course Name <span class="req">*</span></label>
+          <input type="text" name="course_name" id="edit_name" class="form-control" required/>
+        </div>
+        <div class="form-group">
+          <label>Instructor <span class="req">*</span></label>
+          <input type="text" name="instructor" id="edit_instructor" class="form-control" required/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Credits</label>
+          <input type="number" name="credits" id="edit_credits" class="form-control" min="1" max="6"/>
+        </div>
+        <div class="form-group">
+          <label>Max Seats</label>
+          <input type="number" name="max_seats" id="edit_seats" class="form-control" min="1"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Schedule</label>
+          <input type="text" name="schedule" id="edit_schedule" class="form-control"/>
+        </div>
+        <div class="form-group">
+          <label>Room</label>
+          <input type="text" name="room" id="edit_room" class="form-control"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" id="edit_desc" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('editModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditModal(course) {
+  document.getElementById('edit_name').value       = course.course_name;
+  document.getElementById('edit_instructor').value = course.instructor;
+  document.getElementById('edit_credits').value    = course.credits;
+  document.getElementById('edit_seats').value      = course.max_seats;
+  document.getElementById('edit_schedule').value   = course.schedule || '';
+  document.getElementById('edit_room').value       = course.room || '';
+  document.getElementById('edit_desc').value       = course.description || '';
+  document.getElementById('editForm').action       = '/admin/courses/' + course.course_id + '/edit';
+  document.getElementById('editModal').classList.add('active');
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+</script>
+{% endblock %}

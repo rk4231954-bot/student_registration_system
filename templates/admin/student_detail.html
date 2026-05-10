@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Student Detail — Admin{% endblock %}
+{% block page_title %}Student Detail{% endblock %}
+
+{% block content %}
+{% set student = report.student %}
+{% set grades  = report.grades %}
+{% set gpa     = report.gpa %}
+{% set att     = report.attendance %}
+{% set courses = report.courses %}
+
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+  <div>
+    <a href="{{ url_for('admin_students') }}" style="font-size:.85rem;color:var(--ink-muted);">← Back to Students</a>
+    <h2 style="margin-top:4px;">{{ student.first_name }} {{ student.last_name }}</h2>
+    <p>{{ student.email }}</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('admin_student_report', student_id=student.student_id) }}"
+       class="btn btn-amber">View Full Report</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h4>Profile Info</h4></div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:.875rem;">
+      {% for label, value in [
+        ('Student ID', '#' ~ student.student_id),
+        ('Department', student.dept_name ~ ' (' ~ student.dept_code ~ ')'),
+        ('Phone', student.phone),
+        ('Gender', student.gender or 'N/A'),
+        ('DOB', student.date_of_birth or 'N/A'),
+        ('Enrollment Year', student.enrollment_year),
+        ('Address', student.address or 'N/A'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--cream-dark);padding-bottom:8px;">
+        <span class="text-muted">{{ label }}</span>
+        <strong>{{ value }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card mb-4">
+      <div class="card-header"><h4>Academic Stats</h4></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;">
+        <div style="background:var(--cream);padding:14px;border-radius:var(--radius);">
+          <div style="font-family:var(--font-display);font-size:2rem;color:var(--navy);">{{ gpa.cgpa if gpa and gpa.cgpa else '—' }}</div>
+          <div style="font-size:.75rem;color:var(--ink-muted);text-transform:uppercase;">CGPA</div>
+        </div>
+        <div style="background:var(--cream);padding:14px;border-radius:var(--radius);">
+          <div style="font-family:var(--font-display);font-size:2rem;color:var(--navy);">{{ gpa.total_credits if gpa else 0 }}</div>
+          <div style="font-size:.75rem;color:var(--ink-muted);text-transform:uppercase;">Credits</div>
+        </div>
+        <div style="background:var(--cream);padding:14px;border-radius:var(--radius);">
+          <div style="font-family:var(--font-display);font-size:2rem;color:var(--navy);">{{ courses|length }}</div>
+          <div style="font-size:.75rem;color:var(--ink-muted);text-transform:uppercase;">Courses</div>
+        </div>
+        <div style="background:var(--cream);padding:14px;border-radius:var(--radius);">
+          {% set avg_att = (att|map(attribute='attendance_pct')|sum / att|length)|round(1) if att else 0 %}
+          <div style="font-family:var(--font-display);font-size:2rem;color:var(--navy);">{{ avg_att }}%</div>
+          <div style="font-size:.75rem;color:var(--ink-muted);text-transform:uppercase;">Avg Att.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update grades link -->
+    {% if courses %}
+    <div class="card">
+      <h4 style="margin-bottom:12px;">Quick Links</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for c in courses[:3] %}
+        <a href="{{ url_for('admin_course_grades', course_id=c.course_id) }}"
+           class="btn btn-outline btn-sm">
+          Update grades: {{ c.course_code }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Grades table -->
+{% if grades %}
+<div class="card mt-4">
+  <div class="card-header"><h4>Grades</h4></div>
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>Code</th><th>Course</th><th>Internal</th><th>External</th><th>Total</th><th>Grade</th><th>GP</th></tr></thead>
+      <tbody>
+        {% for g in grades %}
+        <tr>
+          <td><code class="mono">{{ g.course_code }}</code></td>
+          <td>{{ g.course_name }}</td>
+          <td>{{ g.internal_marks|int }}/40</td>
+          <td>{{ g.external_marks|int }}/60</td>
+          <td><strong>{{ g.total_marks|int }}/100</strong></td>
+          <td>
+            {% set gc = g.grade | replace('+','p') %}
+            <span class="grade-badge grade-{{ gc }}" style="width:30px;height:30px;font-size:.75rem;">{{ g.grade }}</span>
+          </td>
+          <td>{{ g.grade_points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

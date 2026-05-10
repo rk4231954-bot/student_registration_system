@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Attendance — UniReg{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Attendance Tracker</h2>
+  <p>Monitor your attendance per course. Minimum 75% attendance required.</p>
+</div>
+
+{% if summary %}
+<!-- Alert: Low attendance courses -->
+{% set low_courses = summary | selectattr('attendance_pct', 'lt', 75) | list %}
+{% if low_courses %}
+<div class="alert alert-warning" style="margin-bottom:24px;">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+  </svg>
+  <div>
+    <strong>Low attendance warning!</strong>
+    You have below 75% attendance in
+    <strong>{{ low_courses|length }}</strong> course{{ 's' if low_courses|length>1 else '' }}:
+    {{ low_courses | map(attribute='course_name') | join(', ') }}.
+  </div>
+</div>
+{% endif %}
+
+<!-- Attendance Cards -->
+<div class="course-grid">
+  {% for a in summary %}
+  {% set pct = a.attendance_pct %}
+  <div class="card" style="border-top:4px solid {% if pct >= 75 %}var(--success){% elif pct >= 60 %}var(--warning){% else %}var(--danger){% endif %};">
+    <div style="margin-bottom:14px;">
+      <div style="font-weight:600;color:var(--navy);font-size:1rem;">{{ a.course_name }}</div>
+    </div>
+
+    <!-- Big percentage -->
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-family:var(--font-display);font-size:3.5rem;color:
+        {% if pct >= 75 %}var(--success){% elif pct >= 60 %}var(--warning){% else %}var(--danger){% endif %};
+        line-height:1;">
+        {{ pct }}%
+      </div>
+      <div style="font-size:.78rem;color:var(--ink-muted);margin-top:4px;">Attendance Rate</div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress" style="height:10px;margin-bottom:16px;">
+      <div class="progress-bar {% if pct >= 75 %}green{% elif pct >= 60 %}amber{% else %}red{% endif %}"
+           style="width:{{ pct }}%"></div>
+    </div>
+    <!-- 75% marker line -->
+    <div style="position:relative;height:0;">
+      <div style="position:absolute;left:75%;bottom:12px;width:2px;height:14px;background:var(--navy-mid);transform:translateX(-50%);"></div>
+      <div style="position:absolute;left:75%;bottom:28px;font-size:.65rem;color:var(--navy-mid);transform:translateX(-50%);white-space:nowrap;">75%</div>
+    </div>
+
+    <!-- Stats row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;background:var(--cream);border-radius:var(--radius);padding:12px;">
+      <div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--success);">{{ a.present_count }}</div>
+        <div style="font-size:.7rem;color:var(--ink-muted);">Present</div>
+      </div>
+      <div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--danger);">{{ a.total_classes - a.present_count }}</div>
+        <div style="font-size:.7rem;color:var(--ink-muted);">Absent</div>
+      </div>
+      <div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--navy);">{{ a.total_classes }}</div>
+        <div style="font-size:.7rem;color:var(--ink-muted);">Total</div>
+      </div>
+    </div>
+
+    {% if pct < 75 %}
+    <div style="margin-top:12px;background:var(--danger-lt);border-radius:var(--radius);padding:10px 12px;font-size:.78rem;color:var(--danger);">
+      ⚠ You need
+      <strong>{{ [((75 * a.total_classes / 100) - a.present_count)|int + 1, 0]|max }}</strong>
+      more present class(es) to reach 75%.
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+    </svg>
+    <h4>No attendance records yet</h4>
+    <p>Attendance will appear here once your instructor records it.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

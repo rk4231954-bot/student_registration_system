@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Register — UniReg{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <!-- Visual panel -->
+  <div class="auth-visual">
+    <div class="auth-visual-grid"></div>
+    <div class="auth-visual-content">
+      <div class="auth-visual-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+        </svg>
+      </div>
+      <h2>Join UniReg</h2>
+      <p>Create your student account to access the full academic registration portal.</p>
+      <div class="auth-features">
+        <div class="auth-feature"><div class="auth-feature-dot"></div>Secure password hashing (Werkzeug PBKDF2)</div>
+        <div class="auth-feature"><div class="auth-feature-dot"></div>3NF normalized database design</div>
+        <div class="auth-feature"><div class="auth-feature-dot"></div>Instant dashboard access</div>
+        <div class="auth-feature"><div class="auth-feature-dot"></div>All academic data in one place</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form panel -->
+  <div class="auth-form-panel" style="align-items:flex-start;overflow-y:auto;">
+    <div class="auth-form-box" style="padding:48px 0;">
+      <h1>Create Account</h1>
+      <p class="subtitle">
+        Already registered? <a href="{{ url_for('login') }}">Sign in</a>
+      </p>
+
+      <form method="POST" action="{{ url_for('register') }}" novalidate id="regForm">
+        <!-- Name -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="first_name">First Name <span class="req">*</span></label>
+            <input type="text" id="first_name" name="first_name" class="form-control"
+                   placeholder="Rahul" required value="{{ form.get('first_name','') }}"/>
+          </div>
+          <div class="form-group">
+            <label for="last_name">Last Name <span class="req">*</span></label>
+            <input type="text" id="last_name" name="last_name" class="form-control"
+                   placeholder="Sharma" required value="{{ form.get('last_name','') }}"/>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email">Email Address <span class="req">*</span></label>
+          <input type="email" id="email" name="email" class="form-control"
+                 placeholder="rahul@university.edu" required
+                 value="{{ form.get('email','') }}" autocomplete="email"/>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-group">
+          <label for="phone">Phone Number <span class="req">*</span></label>
+          <input type="tel" id="phone" name="phone" class="form-control"
+                 placeholder="9876543210" required maxlength="10"
+                 pattern="[0-9]{10}" value="{{ form.get('phone','') }}"/>
+          <span id="phoneError" class="field-error" style="display:none;color:var(--danger);font-size:.82rem;">
+            Invalid phone number. Must be exactly 10 digits.
+          </span>
+        </div>
+
+        <!-- Department -->
+        <div class="form-group">
+          <label for="department_id">Department <span class="req">*</span></label>
+          <select id="department_id" name="department_id" class="form-control" required>
+            <option value="">Select your department…</option>
+            {% for d in departments %}
+            <option value="{{ d.department_id }}"
+              {% if form.get('department_id','') == d.department_id|string %}selected{% endif %}>
+              {{ d.dept_name }} ({{ d.dept_code }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- DOB & Gender -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date_of_birth">Date of Birth</label>
+            <input type="date" id="date_of_birth" name="date_of_birth" class="form-control"
+                   value="{{ form.get('date_of_birth','') }}"/>
+          </div>
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" class="form-control">
+              <option value="">Prefer not to say</option>
+              <option value="Male"   {% if form.get('gender') == 'Male' %}selected{% endif %}>Male</option>
+              <option value="Female" {% if form.get('gender') == 'Female' %}selected{% endif %}>Female</option>
+              <option value="Other"  {% if form.get('gender') == 'Other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Address -->
+        <div class="form-group">
+          <label for="address">Address</label>
+          <textarea id="address" name="address" class="form-control" rows="2"
+                    placeholder="Your residential address">{{ form.get('address','') }}</textarea>
+        </div>
+
+        <!-- Passwords -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">Password <span class="req">*</span></label>
+            <input type="password" id="password" name="password" class="form-control"
+                   placeholder="Min. 8 characters" required/>
+            <div class="form-hint">Must be at least 8 characters long.</div>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password <span class="req">*</span></label>
+            <input type="password" id="confirm_password" name="confirm_password"
+                   class="form-control" placeholder="Repeat password" required/>
+            <div class="form-error" id="pwMatchError" style="display:none;">Passwords do not match.</div>
+          </div>
+        </div>
+
+        <!-- Strength meter -->
+        <div style="margin-bottom:18px;">
+          <div class="seat-bar-label" style="font-size:.75rem;color:var(--ink-muted);margin-bottom:5px;">
+            Password strength: <span id="strengthLabel">—</span>
+          </div>
+          <div class="seat-fill">
+            <div id="strengthBar" class="seat-fill-inner" style="width:0%;transition:width .3s,background .3s;"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-amber btn-full btn-lg" id="regBtn">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Password strength meter
+const pw = document.getElementById('password');
+const bar = document.getElementById('strengthBar');
+const lbl = document.getElementById('strengthLabel');
+
+pw.addEventListener('input', function() {
+  const v = this.value;
+  let score = 0;
+  if (v.length >= 8)  score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const levels = [
+    { w:'20%', bg:'var(--danger)', t:'Weak' },
+    { w:'40%', bg:'var(--warning)', t:'Fair' },
+    { w:'70%', bg:'var(--amber)', t:'Good' },
+    { w:'100%', bg:'var(--success)', t:'Strong' },
+  ];
+  const l = levels[Math.max(0, score-1)];
+  bar.style.width = v ? l.w : '0%';
+  bar.style.background = v ? l.bg : '';
+  lbl.textContent = v ? l.t : '—';
+});
+
+// Phone number live validation
+const phoneInput = document.getElementById('phone');
+phoneInput.addEventListener('input', function() {
+  // Strip non-digits so user can't type letters
+  this.value = this.value.replace(/\D/g, '');
+  const err = document.getElementById('phoneError');
+  if (this.value.length > 0 && this.value.length !== 10) {
+    err.style.display = 'block';
+  } else {
+    err.style.display = 'none';
+  }
+});
+
+// Password match check
+document.getElementById('confirm_password').addEventListener('input', function() {
+  const err = document.getElementById('pwMatchError');
+  err.style.display = (this.value && this.value !== pw.value) ? 'block' : 'none';
+});
+
+// Submit spinner
+document.getElementById('regForm').addEventListener('submit', function(e) {
+  const confirm_pw = document.getElementById('confirm_password');
+  if (confirm_pw.value !== pw.value) {
+    e.preventDefault();
+    document.getElementById('pwMatchError').style.display = 'block';
+    return;
+  }
+  if (phoneInput.value.length !== 10) {
+    e.preventDefault();
+    document.getElementById('phoneError').style.display = 'block';
+    phoneInput.focus();
+    return;
+  }
+  const btn = document.getElementById('regBtn');
+  btn.innerHTML = '<span class="spinner"></span> Creating account…';
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

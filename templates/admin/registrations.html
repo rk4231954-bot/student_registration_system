@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Registrations — Admin{% endblock %}
+{% block page_title %}All Registrations{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Course Registrations</h2>
+  <p>{{ registrations|length }} total registration record{{ 's' if registrations|length != 1 else '' }}.</p>
+</div>
+
+<div class="card">
+  {% if registrations %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Email</th>
+          <th>Course</th>
+          <th>Credits</th>
+          <th>Status</th>
+          <th>Registered On</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in registrations %}
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:.75rem;color:var(--ink-muted);">{{ r.registration_id }}</td>
+          <td>
+            <a href="{{ url_for('admin_student_detail', student_id=r.student_id) }}"
+               style="font-weight:600;color:var(--navy-mid);">{{ r.student_name }}</a>
+          </td>
+          <td style="font-size:.82rem;color:var(--ink-muted);">{{ r.email }}</td>
+          <td>
+            <div>
+              <code class="mono" style="font-size:.72rem;">{{ r.course_code }}</code>
+              <div style="font-size:.82rem;font-weight:500;color:var(--ink);">{{ r.course_name }}</div>
+            </div>
+          </td>
+          <td><span class="pill pill-navy">{{ r.credits }} cr</span></td>
+          <td>
+            {% if r.status == 'Enrolled' %}
+              <span class="badge badge-success">Enrolled</span>
+            {% elif r.status == 'Dropped' %}
+              <span class="badge badge-danger">Dropped</span>
+            {% else %}
+              <span class="badge badge-info">{{ r.status }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.8rem;color:var(--ink-muted);">{{ r.registered_at[:16] if r.registered_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/>
+    </svg>
+    <h4>No registrations yet</h4>
+    <p>Registrations will appear here once students enroll in courses.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

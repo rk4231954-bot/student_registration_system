@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance — Admin{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+  <div>
+    <a href="{{ url_for('admin_attendance') }}" style="font-size:.85rem;color:var(--ink-muted);">← Back</a>
+    <h2 style="margin-top:4px;">{{ course.course_name }}</h2>
+    <p><code>{{ course.course_code }}</code> · {{ course.instructor }}</p>
+  </div>
+</div>
+
+<!-- Date picker -->
+<div class="card mb-6">
+  <form method="GET" class="d-flex gap-3 align-center">
+    <div class="form-group mb-0">
+      <label for="date">Select Date</label>
+      <input type="date" id="date" name="date" class="form-control" value="{{ date }}"
+             max="{{ now.strftime('%Y-%m-%d') }}"/>
+    </div>
+    <button type="submit" class="btn btn-primary" style="margin-top:24px;">Load</button>
+  </form>
+</div>
+
+<div class="card">
+  {% if students %}
+  <div class="card-header">
+    <h4>Attendance for {{ date }}</h4>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="markAll('Present')">All Present</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="markAll('Absent')">All Absent</button>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('admin_mark_attendance', course_id=course.course_id) }}">
+    <input type="hidden" name="date" value="{{ date }}"/>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Student</th><th>Email</th><th>Status</th><th>Remarks</th></tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td style="color:var(--ink-muted);font-size:.8rem;">{{ loop.index }}</td>
+            <td><strong>{{ s.student_name }}</strong></td>
+            <td style="font-size:.82rem;color:var(--ink-muted);">{{ s.email }}</td>
+            <td>
+              <select name="status_{{ s.student_id }}" class="form-control att-status"
+                      style="width:120px;" data-student="{{ s.student_id }}">
+                {% for opt in ['Present','Absent','Late','Excused'] %}
+                <option value="{{ opt }}" {% if s.att_status == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <input type="text" name="remark_{{ s.student_id }}" class="form-control"
+                     placeholder="Optional remark" value="{{ s.remarks }}" style="min-width:160px;"/>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:16px;display:flex;justify-content:flex-end;gap:8px;">
+      <a href="{{ url_for('admin_attendance') }}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-success">Save Attendance</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <h4>No students enrolled</h4>
+    <p>Enroll students in this course first.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function markAll(status) {
+  document.querySelectorAll('.att-status').forEach(function(sel) {
+    sel.value = status;
+  });
+}
+</script>
+{% endblock %}

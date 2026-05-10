@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Reports — Admin{% endblock %}
+{% block page_title %}Academic Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Student Reports</h2>
+  <p>Generate and export full academic reports for any student.</p>
+</div>
+
+<div class="card">
+  {% if students %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Year</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:.78rem;color:var(--ink-muted);">#{{ s.student_id }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar" style="width:30px;height:30px;font-size:.72rem;">{{ s.full_name[0]|upper }}</div>
+              <strong>{{ s.full_name }}</strong>
+            </div>
+          </td>
+          <td style="font-size:.85rem;">{{ s.email }}</td>
+          <td><span class="pill pill-navy">{{ s.dept_code }}</span></td>
+          <td>{{ s.enrollment_year }}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('admin_student_report', student_id=s.student_id) }}"
+                 class="btn btn-primary btn-sm">View Report</a>
+              <a href="{{ url_for('admin_export_report', student_id=s.student_id) }}"
+                 class="btn btn-amber btn-sm">Export CSV</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><h4>No students registered</h4></div>
+  {% endif %}
+</div>
+{% endblock %}

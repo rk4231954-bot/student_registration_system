@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Timetable — UniReg{% endblock %}
+{% block page_title %}My Timetable{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Weekly Timetable</h2>
+  <p>Auto-generated schedule based on your enrolled courses.</p>
+</div>
+
+{% set time_slots = [
+  ('08:00','09:30'), ('09:00','10:30'), ('10:00','11:30'), ('11:00','12:30'),
+  ('12:00','13:30'), ('13:00','14:30'), ('14:00','15:30'), ('15:00','16:30'),
+  ('16:00','17:30')
+] %}
+
+{% if timetable_by_day.values() | map('length') | sum > 0 %}
+
+<!-- Day cards view -->
+{% for day in days %}
+{% if timetable_by_day[day] %}
+<div class="card mb-4">
+  <div class="card-header">
+    <h4>{{ day }}</h4>
+    <span class="badge badge-navy">{{ timetable_by_day[day]|length }} class{{ 'es' if timetable_by_day[day]|length > 1 else '' }}</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    {% for slot in timetable_by_day[day] %}
+    <div style="display:flex;gap:16px;padding:14px;background:var(--cream);border-radius:var(--radius);border-left:4px solid var(--amber);align-items:center;">
+      <div style="text-align:center;min-width:80px;">
+        <div style="font-family:var(--font-mono);font-size:.8rem;font-weight:600;color:var(--navy);">{{ slot.start_time }}</div>
+        <div style="font-size:.65rem;color:var(--ink-muted);">to {{ slot.end_time }}</div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-family:var(--font-mono);font-size:.72rem;color:var(--amber-dim);margin-bottom:2px;">{{ slot.course_code }}</div>
+        <div style="font-weight:600;color:var(--navy);font-size:.95rem;">{{ slot.course_name }}</div>
+        <div style="font-size:.78rem;color:var(--ink-muted);margin-top:3px;">{{ slot.instructor }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:.78rem;color:var(--ink-muted);">Room</div>
+        <div style="font-weight:600;color:var(--navy-mid);">{{ slot.room }}</div>
+        <div style="font-size:.72rem;margin-top:2px;">
+          <span class="pill pill-navy">{{ slot.credits }} cr</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <h4>No timetable available</h4>
+    <p>Enroll in courses to see your timetable here.</p>
+    <a href="{{ url_for('courses') }}" class="btn btn-primary btn-sm mt-4">Browse Courses</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

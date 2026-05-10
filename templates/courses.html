@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Browse Courses — UniReg{% endblock %}
+{% block page_title %}Browse Courses{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="{{ url_for('courses') }}" class="topbar-search">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+  </svg>
+  <input type="text" name="q" placeholder="Search courses…" value="{{ search }}"/>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Course Catalogue</h2>
+  <p>Browse all available courses. Click <strong>Enroll</strong> to register.</p>
+</div>
+
+<!-- Filters -->
+<div class="card mb-6">
+  <form method="GET" action="{{ url_for('courses') }}" class="d-flex gap-3" style="flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group mb-0" style="flex:1;min-width:160px;">
+      <label>Department</label>
+      <select name="dept" class="form-control" onchange="this.form.submit()">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+        <option value="{{ d.department_id }}"
+          {% if selected_dept == d.department_id|string %}selected{% endif %}>
+          {{ d.dept_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group mb-0" style="min-width:120px;">
+      <label>Semester</label>
+      <select name="semester" class="form-control" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for s in range(1,9) %}
+        <option value="{{ s }}" {% if selected_sem == s|string %}selected{% endif %}>Semester {{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group mb-0" style="flex:2;min-width:200px;">
+      <label>Search</label>
+      <input type="text" name="q" class="form-control" placeholder="Course name, code, instructor…" value="{{ search }}"/>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('courses') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if courses %}
+<p style="font-size:.85rem;color:var(--ink-muted);margin-bottom:18px;">
+  Showing <strong>{{ courses|length }}</strong> course{{ 's' if courses|length != 1 else '' }}
+  {% if search %} for "<strong>{{ search }}</strong>"{% endif %}
+</p>
+
+<div class="course-grid">
+  {% for c in courses %}
+  {% set pct = (c.enrolled_seats / c.max_seats * 100)|int if c.max_seats > 0 else 0 %}
+  <div class="course-card">
+    <div class="course-code">{{ c.course_code }}</div>
+    <div class="course-name">{{ c.course_name }}</div>
+
+    <div class="course-meta">
+      <span>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>
+        {{ c.instructor }}
+      </span>
+      <span class="pill pill-navy">{{ c.credits }} Credits</span>
+      <span class="pill pill-amber">Sem {{ c.semester }}</span>
+    </div>
+
+    {% if c.schedule %}
+    <div style="font-size:.78rem;color:var(--ink-muted);margin-bottom:10px;display:flex;align-items:center;gap:5px;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      {{ c.schedule }} &nbsp;·&nbsp; {{ c.room or 'TBD' }}
+    </div>
+    {% endif %}
+
+    {% if c.description %}
+    <p style="font-size:.78rem;color:var(--ink-muted);margin-bottom:12px;line-height:1.5;">
+      {{ c.description[:100] }}{% if c.description|length > 100 %}…{% endif %}
+    </p>
+    {% endif %}
+
+    <!-- Seat availability bar -->
+    <div class="seat-bar">
+      <div class="seat-bar-label">
+        <span>
+          {% if c.seats_available > 0 %}
+            <span class="text-success">{{ c.seats_available }} seats available</span>
+          {% else %}
+            <span class="text-danger">Course full</span>
+          {% endif %}
+        </span>
+        <span>{{ c.enrolled_seats }}/{{ c.max_seats }}</span>
+      </div>
+      <div class="seat-fill">
+        <div class="seat-fill-inner {% if pct >= 100 %}full{% elif pct >= 80 %}near{% endif %}"
+             style="width:{{ pct }}%"></div>
+      </div>
+    </div>
+
+    <div class="course-card-footer">
+      {% if c.is_enrolled %}
+        <span class="badge badge-success" style="padding:7px 14px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Enrolled
+        </span>
+        <form method="POST" action="{{ url_for('drop_course', course_id=c.course_id) }}"
+              onsubmit="return confirm('Drop this course?')" style="margin-left:auto;">
+          <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);">
+            Drop
+          </button>
+        </form>
+      {% elif c.seats_available <= 0 %}
+        <button class="btn btn-outline btn-sm" disabled style="width:100%;justify-content:center;">
+          Course Full
+        </button>
+      {% else %}
+        <form method="POST" action="{{ url_for('enroll', course_id=c.course_id) }}" style="width:100%;">
+          <button type="submit" class="btn btn-primary btn-sm btn-full">
+            Enroll Now
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+  </svg>
+  <h4>No courses found</h4>
+  <p>Try adjusting your search filters.</p>
+  <a href="{{ url_for('courses') }}" class="btn btn-primary btn-sm mt-4">Clear Filters</a>
+</div>
+{% endif %}
+{% endblock %}

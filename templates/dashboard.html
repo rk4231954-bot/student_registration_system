@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — UniReg{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Greeting -->
+<div class="page-header">
+  <h2>Good {{ 'morning' if now.hour < 12 else ('afternoon' if now.hour < 17 else 'evening') }}, {{ student.first_name }}
+    <span style="font-style:italic;color:var(--amber);">👋</span>
+  </h2>
+  <p>{{ now.strftime('%A, %d %B %Y') }} &nbsp;·&nbsp; {{ student.dept_name }}</p>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-grid">
+  <div class="stat-card amber">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ enrollments|length }}</div>
+    <div class="stat-label">Enrolled Courses</div>
+  </div>
+
+  <div class="stat-card blue">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ gpa_data.cgpa if gpa_data and gpa_data.cgpa else '—' }}</div>
+    <div class="stat-label">CGPA</div>
+  </div>
+
+  <div class="stat-card {% if overall_attendance >= 75 %}green{% elif overall_attendance >= 60 %}amber{% else %}red{% endif %}">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ overall_attendance }}%</div>
+    <div class="stat-label">Overall Attendance</div>
+    {% if overall_attendance < 75 and overall_attendance > 0 %}
+    <div class="stat-change down">⚠ Below 75% threshold</div>
+    {% endif %}
+  </div>
+
+  <div class="stat-card blue">
+    <div class="stat-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <div class="stat-value">{{ gpa_data.total_credits if gpa_data else 0 }}</div>
+    <div class="stat-label">Total Credits</div>
+  </div>
+</div>
+
+<!-- Main content grid -->
+<div class="content-grid">
+  <!-- Enrolled Courses -->
+  <div>
+    <div class="card mb-4">
+      <div class="card-header">
+        <h3>Enrolled Courses</h3>
+        <a href="{{ url_for('courses') }}" class="btn btn-amber btn-sm">+ Add Course</a>
+      </div>
+
+      {% if enrollments %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Course</th>
+              <th>Credits</th>
+              <th>Instructor</th>
+              <th>Schedule</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in enrollments %}
+            <tr>
+              <td><code class="mono">{{ e.course_code }}</code></td>
+              <td><strong>{{ e.course_name }}</strong></td>
+              <td><span class="pill pill-navy">{{ e.credits }} cr</span></td>
+              <td>{{ e.instructor }}</td>
+              <td style="font-size:.8rem;color:var(--ink-muted);">{{ e.schedule or '—' }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('drop_course', course_id=e.course_id) }}"
+                      onsubmit="return confirm('Drop {{ e.course_name }}?')">
+                  <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);">
+                    Drop
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <h4>No courses enrolled yet</h4>
+        <p>Browse courses to get started.</p>
+        <a href="{{ url_for('courses') }}" class="btn btn-primary btn-sm mt-4">Browse Courses</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Attendance Summary -->
+    {% if attendance %}
+    <div class="card">
+      <div class="card-header">
+        <h3>Attendance Summary</h3>
+        <a href="{{ url_for('attendance') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      {% for a in attendance[:5] %}
+      <div class="att-bar">
+        <div class="att-bar-label">{{ a.course_name }}</div>
+        <div class="att-bar-track">
+          <div class="att-bar-fill
+            {% if a.attendance_pct >= 75 %}success
+            {% elif a.attendance_pct >= 60 %}warning
+            {% else %}danger{% endif %}"
+               style="width:{{ a.attendance_pct }}%">
+          </div>
+        </div>
+        <div class="att-bar-pct">{{ a.attendance_pct }}%</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right panel -->
+  <div>
+    <!-- Quick links -->
+    <div class="card mb-4">
+      <h4 style="margin-bottom:14px;">Quick Actions</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{{ url_for('courses') }}"       class="btn btn-primary">Browse & Enroll Courses</a>
+        <a href="{{ url_for('grades') }}"         class="btn btn-outline">View Grades & GPA</a>
+        <a href="{{ url_for('timetable') }}"      class="btn btn-outline">My Timetable</a>
+        <a href="{{ url_for('student_report') }}" class="btn btn-outline">Download Report</a>
+        <a href="{{ url_for('profile') }}"        class="btn btn-outline">Edit Profile</a>
+      </div>
+    </div>
+
+    <!-- Student info card -->
+    <div class="card">
+      <h4 style="margin-bottom:16px;">My Profile</h4>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div class="avatar" style="width:52px;height:52px;font-size:1.2rem;">
+          {{ student.first_name[0]|upper }}
+        </div>
+        <div>
+          <div style="font-weight:600;color:var(--navy);">{{ student.first_name }} {{ student.last_name }}</div>
+          <div style="font-size:.82rem;color:var(--ink-muted);">{{ student.email }}</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:.85rem;">
+        <div style="display:flex;justify-content:space-between;">
+          <span class="text-muted">Department</span>
+          <strong>{{ student.dept_code }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span class="text-muted">Enrolled Since</span>
+          <strong>{{ student.enrollment_year }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span class="text-muted">Phone</span>
+          <strong>{{ student.phone }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

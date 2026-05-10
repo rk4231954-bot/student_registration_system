@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — Admin{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>System Audit Log</h2>
+  <p>All user actions tracked automatically via database triggers and application middleware.</p>
+</div>
+
+<!-- Filters -->
+<div class="card mb-6">
+  <form method="GET" class="d-flex gap-3" style="flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group mb-0">
+      <label>User Type</label>
+      <select name="user_type" class="form-control" onchange="this.form.submit()">
+        <option value="">All Users</option>
+        <option value="Student" {% if selected_type == 'Student' %}selected{% endif %}>Students</option>
+        <option value="Admin"   {% if selected_type == 'Admin' %}selected{% endif %}>Admins</option>
+      </select>
+    </div>
+    <div class="form-group mb-0">
+      <label>Action</label>
+      <select name="action" class="form-control" onchange="this.form.submit()">
+        <option value="">All Actions</option>
+        {% for act in ['LOGIN','LOGOUT','REGISTER','ENROLL','DROP','UPDATE_PROFILE',
+                       'CHANGE_PASSWORD','ADMIN_LOGIN','ADD_COURSE','EDIT_COURSE',
+                       'DELETE_COURSE','UPDATE_GRADE','MARK_ATTENDANCE','DEACTIVATE_STUDENT'] %}
+        <option value="{{ act }}" {% if selected_action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <a href="{{ url_for('admin_audit') }}" class="btn btn-outline">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  {% if logs %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-family:var(--font-mono);font-size:.75rem;white-space:nowrap;">
+            {{ log.logged_at[:19] if log.logged_at else '—' }}
+          </td>
+          <td>
+            <span class="badge {% if log.user_type == 'Admin' %}badge-warning{% else %}badge-info{% endif %}">
+              {{ log.user_type }}
+            </span>
+            <span style="font-size:.78rem;color:var(--ink-muted);margin-left:4px;">#{{ log.user_id }}</span>
+          </td>
+          <td><code class="mono">{{ log.action }}</code></td>
+          <td style="font-size:.78rem;">
+            {% if log.target_table %}
+              <span style="color:var(--ink-muted);">{{ log.target_table }}</span>
+              {% if log.target_id %}<span style="font-family:var(--font-mono);"> #{{ log.target_id }}</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--ink-muted);max-width:240px;">{{ log.details or '—' }}</td>
+          <td style="font-family:var(--font-mono);font-size:.72rem;color:var(--ink-muted);">{{ log.ip_address or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><h4>No logs found</h4><p>Try adjusting the filters above.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Attendance — Admin{% endblock %}
+{% block page_title %}Attendance Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Attendance Management</h2>
+  <p>Select a course to mark or view attendance.</p>
+</div>
+
+<div class="course-grid">
+  {% for c in courses %}
+  <div class="course-card">
+    <div class="course-code">{{ c.course_code }}</div>
+    <div class="course-name">{{ c.course_name }}</div>
+    <div class="course-meta">
+      <span>{{ c.instructor }}</span>
+      <span>{{ c.enrolled_seats }} enrolled</span>
+    </div>
+    <div class="course-card-footer">
+      <a href="{{ url_for('admin_mark_attendance', course_id=c.course_id) }}"
+         class="btn btn-primary btn-sm btn-full">Mark Attendance</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
